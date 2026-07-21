@@ -55,7 +55,7 @@ app.post("/item",upload.single("file"), async (req,res)=>{
       !req.body.title ||
       !req.body.description
     ) {
-      return res.status(400).send({ message: "all fields sent" });
+      return res.status(400).send({ message: "Please fill all required fields" });
     }
 
    const newItem = {
@@ -64,7 +64,7 @@ app.post("/item",upload.single("file"), async (req,res)=>{
       phoneno: req.body.phoneno,
       title: req.body.title,
       description: req.body.description,
-      image: req.file.filename,
+      image: req.file ? req.file.filename : "",
     };
    const item=await Item.create(newItem);
    return res.status(200).send(item);
