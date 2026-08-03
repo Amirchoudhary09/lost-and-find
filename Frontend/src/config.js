@@ -1,3 +1,4 @@
-// export const api = "https://dull-gold-clam-tutu.cyclic.app"
-//export const api = "https://lostandfound-api.onrender.com";
- export const api = "http://localhost:8000";
+export const api = "http://localhost:8000";
+
+// Replace this placeholder with your actual Google OAuth 2.0 Client ID
+export const googleClientId = "68469520-placeholder-client-id.apps.googleusercontent.com";
