@@ -155,4 +155,29 @@ router.post("/google", async (req, res) => {
   }
 });
 
+// @desc    Demo Quick Login (for development bypass)
+// @route   POST /auth/demo
+// @access  Public
+router.post("/demo", async (req, res) => {
+  try {
+    let user = await User.findOne({ email: "demo@example.com" });
+    if (!user) {
+      user = await User.create({
+        name: "Demo User",
+        email: "demo@example.com",
+        picture: "https://avatar.iran.liara.run/public/boy",
+      });
+    }
+    res.status(200).json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      picture: user.picture,
+      token: generateToken(user._id),
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
 export default router;

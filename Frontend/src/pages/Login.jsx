@@ -103,17 +103,22 @@ export default function Login() {
     }
   };
 
-  // Development Bypass Login
-  const handleDevBypass = () => {
-    const demoUser = {
-      _id: "demo_user_123",
-      name: "Demo User",
-      email: "demo@example.com",
-      token: "demo_jwt_token",
-    };
-    login(demoUser);
-    enqueueSnackbar("Logged in as Demo User!", { variant: "info" });
-    navigate("/find");
+  // Development Bypass Login via Backend API (obtains a real signed JWT token)
+  const handleDevBypass = async () => {
+    try {
+      setBtnLoading(true);
+      const res = await axios.post(`${api}/auth/demo`);
+      login(res.data);
+      enqueueSnackbar("Logged in as Demo User!", { variant: "info" });
+      navigate("/find");
+    } catch (err) {
+      console.error(err);
+      enqueueSnackbar(err.response?.data?.message || "Demo Login Failed", {
+        variant: "error",
+      });
+    } finally {
+      setBtnLoading(false);
+    }
   };
 
   return (
