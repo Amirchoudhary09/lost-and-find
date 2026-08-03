@@ -5,7 +5,6 @@ import { OAuth2Client } from "google-auth-library";
 import { User } from "../models/usermodel.js";
 
 const router = express.Router();
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || "fallback_jwt_secret_key", {
@@ -98,11 +97,14 @@ router.post("/google", async (req, res) => {
 
     let googleId, email, name, picture;
 
-    // Verify Google ID token
-    if (process.env.GOOGLE_CLIENT_ID) {
+    // Verify Google ID token (Instantiated inside handler to ensure process.env is ready)
+    const googleClientId = process.env.GOOGLE_CLIENT_ID;
+
+    if (googleClientId && googleClientId !== "your_google_client_id_here") {
+      const googleClient = new OAuth2Client(googleClientId);
       const ticket = await googleClient.verifyIdToken({
         idToken: credential,
-        audience: process.env.GOOGLE_CLIENT_ID,
+        audience: googleClientId,
       });
       const payload = ticket.getPayload();
       googleId = payload.sub;

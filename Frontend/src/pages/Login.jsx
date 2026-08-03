@@ -21,23 +21,44 @@ export default function Login() {
     }
   }, [user, navigate]);
 
-  // Initialize Google Sign-In
+  // Load Google Script dynamically to avoid timing/lifecycle issues
   useEffect(() => {
-    /* global google */
-    if (typeof google !== "undefined") {
-      try {
-        google.accounts.id.initialize({
-          client_id: googleClientId,
-          callback: handleGoogleCredentialResponse,
-        });
-        google.accounts.id.renderButton(
-          document.getElementById("google-login-btn"),
-          { theme: "outline", size: "large", width: 500 }
-        );
-      } catch (err) {
-        console.error("Google Init Error:", err);
+    const scriptId = "google-gsi-client";
+    let script = document.getElementById(scriptId);
+
+    const initializeGoogle = () => {
+      /* global google */
+      if (typeof google !== "undefined") {
+        try {
+          google.accounts.id.initialize({
+            client_id: googleClientId,
+            callback: handleGoogleCredentialResponse,
+          });
+          google.accounts.id.renderButton(
+            document.getElementById("google-login-btn"),
+            { theme: "outline", size: "large", width: 500 }
+          );
+        } catch (err) {
+          console.error("Google Init Error:", err);
+        }
       }
+    };
+
+    if (!script) {
+      script = document.createElement("script");
+      script.id = scriptId;
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = initializeGoogle;
+      document.body.appendChild(script);
+    } else {
+      initializeGoogle();
     }
+
+    return () => {
+      // Keep script in body to avoid reloading on multiple mounts, but clean up listeners
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -82,7 +103,7 @@ export default function Login() {
     }
   };
 
-  // Development Bypass Login (helps testing when Google Client ID or DB is local/offline)
+  // Development Bypass Login
   const handleDevBypass = () => {
     const demoUser = {
       _id: "demo_user_123",
@@ -131,7 +152,7 @@ export default function Login() {
           <div style={{ margin: "10px 0", color: "gray" }}>or</div>
 
           <div className="input-container" style={{ display: "flex", justifyContent: "center", marginBottom: "20px" }}>
-            <div id="google-login-btn"></div>
+            <div id="google-login-btn" style={{ width: "100%", maxWidth: "500px" }}></div>
           </div>
 
           <p style={{ marginTop: "15px", color: "white" }}>
