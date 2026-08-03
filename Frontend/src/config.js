@@ -1,4 +1,4 @@
 export const api = "http://localhost:8000";
 
-// Replace this placeholder with your actual Google OAuth 2.0 Client ID
-export const googleClientId = "68469520-placeholder-client-id.apps.googleusercontent.com";
+// Google OAuth 2.0 Web Client ID
+export const googleClientId = "592443870312-deu2h3hgl7rag8mlqhfnrjv04ahquaku.apps.googleusercontent.com";
