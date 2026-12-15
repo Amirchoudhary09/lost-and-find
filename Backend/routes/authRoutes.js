@@ -1,4 +1,5 @@
 import express from "express";
+import { jwtSecret } from "../config.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { OAuth2Client } from "google-auth-library";
@@ -7,7 +8,7 @@ import { User } from "../models/usermodel.js";
 const router = express.Router();
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || "fallback_jwt_secret_key", {
+  return jwt.sign({ id }, jwtSecret, {
     expiresIn: "30d",
   });
 };
@@ -95,38 +96,35 @@ router.post("/google", async (req, res) => {
       return res.status(400).json({ message: "Credential token is required" });
     }
 
-    let googleId, email, name, picture;
+    const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    if (!googleClientId || googleClientId === "your_google_client_id_here") {
+      return res.status(503).json({ message: "Google sign-in is not configured" });
+    }
 
-    // Verify Google ID token (Instantiated inside handler to ensure process.env is ready)
-    const googleClientId = process.env.GOOGLE_CLIENT_ID;
-
-    if (googleClientId && googleClientId !== "your_google_client_id_here") {
+    let payload;
+    try {
       const googleClient = new OAuth2Client(googleClientId);
       const ticket = await googleClient.verifyIdToken({
         idToken: credential,
         audience: googleClientId,
       });
-      const payload = ticket.getPayload();
-      googleId = payload.sub;
-      email = payload.email;
-      name = payload.name;
-      picture = payload.picture;
-    } else {
-      // Fallback decode for development when client ID is not configured on backend
-      const decoded = jwt.decode(credential);
-      if (!decoded) {
-        return res.status(400).json({ message: "Invalid token" });
-      }
-      googleId = decoded.sub;
-      email = decoded.email;
-      name = decoded.name;
-      picture = decoded.picture;
+      payload = ticket.getPayload();
+    } catch {
+      return res.status(401).json({ message: "Invalid Google credential" });
     }
+
+    if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+      return res.status(401).json({ message: "Verified Google email is required" });
+    }
+    const { sub: googleId, email, name = email, picture } = payload;
 
     // Find or create user
     let user = await User.findOne({ email });
 
     if (user) {
+      if (user.googleId && user.googleId !== googleId) {
+        return res.status(401).json({ message: "Google account does not match" });
+      }
       // If user exists but didn't have googleId linked, update it
       if (!user.googleId) {
         user.googleId = googleId;
@@ -152,31 +150,6 @@ router.post("/google", async (req, res) => {
   } catch (error) {
     console.error("Google auth error:", error);
     res.status(500).json({ message: "Google authentication failed" });
-  }
-});
-
-// @desc    Demo Quick Login (for development bypass)
-// @route   POST /auth/demo
-// @access  Public
-router.post("/demo", async (req, res) => {
-  try {
-    let user = await User.findOne({ email: "demo@example.com" });
-    if (!user) {
-      user = await User.create({
-        name: "Demo User",
-        email: "demo@example.com",
-        picture: "https://avatar.iran.liara.run/public/boy",
-      });
-    }
-    res.status(200).json({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      picture: user.picture,
-      token: generateToken(user._id),
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
   }
 });
 
