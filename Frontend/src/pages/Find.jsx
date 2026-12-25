@@ -10,6 +10,7 @@ import "aos/dist/aos.css";
 function Find() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Filter States
   const [search, setSearch] = useState("");
@@ -32,6 +33,7 @@ function Find() {
 
   const fetchItems = () => {
     setLoading(true);
+    setLoadError(false);
     axios
       .get(`${api}/item`, {
         params: {
@@ -42,11 +44,13 @@ function Find() {
         },
       })
       .then((res) => {
+        if (!Array.isArray(res.data?.data)) throw new Error("Invalid items response");
         setItems(res.data.data);
         setLoading(false);
       })
       .catch((error) => {
         console.error("Error fetching items:", error);
+        setLoadError(true);
         setLoading(false);
       });
   };
@@ -238,6 +242,10 @@ function Find() {
               aria-label="Loading Spinner"
               data-testid="loader"
             />
+          ) : loadError ? (
+            <div role="alert">
+              Could not load items. <button onClick={fetchItems}>Try again</button>
+            </div>
           ) : items.length > 0 ? (
             items.map((findItem, index) => (
               <Itemcard

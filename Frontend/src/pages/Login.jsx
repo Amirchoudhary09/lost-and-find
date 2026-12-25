@@ -104,23 +104,6 @@ export default function Login() {
   };
 
   // Development Bypass Login via Backend API (obtains a real signed JWT token)
-  const handleDevBypass = async () => {
-    try {
-      setBtnLoading(true);
-      const res = await axios.post(`${api}/auth/demo`);
-      login(res.data);
-      enqueueSnackbar("Logged in as Demo User!", { variant: "info" });
-      navigate("/find");
-    } catch (err) {
-      console.error(err);
-      enqueueSnackbar(err.response?.data?.message || "Demo Login Failed", {
-        variant: "error",
-      });
-    } finally {
-      setBtnLoading(false);
-    }
-  };
-
   return (
     <main id="postItem">
       <Navbar />
@@ -167,20 +150,6 @@ export default function Login() {
             </Link>
           </p>
 
-          <button
-            onClick={handleDevBypass}
-            style={{
-              marginTop: "20px",
-              background: "transparent",
-              border: "1px dashed gray",
-              color: "gray",
-              cursor: "pointer",
-              padding: "5px 10px",
-              borderRadius: "4px",
-            }}
-          >
-            Demo Quick Bypass
-          </button>
         </div>
       </section>
     </main>

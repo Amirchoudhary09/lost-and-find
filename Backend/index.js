@@ -1,5 +1,5 @@
 import express from "express";
-import { PORT, mongoURL } from "./config.js";
+import { PORT, mongoURL, jwtSecret } from "./config.js";
 import mongoose from "mongoose";
 import { Item } from "./models/itemmodel.js";
 import cors from "cors";
@@ -10,6 +10,10 @@ import { protect } from "./middleware/auth.js";
 const require = createRequire(import.meta.url); // to require require for multer
 
 const app = express();
+app.get("/health", (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ ready });
+});
 app.use(express.json());
 app.use(cors());
 app.use("/files", express.static("files"));
@@ -260,15 +264,17 @@ app.delete("/item/:id", protect, async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`server started at port ${PORT}`);
-});
+if (!mongoURL || !jwtSecret || jwtSecret.length < 32) {
+  console.error("Set MONGO_URL and a JWT_SECRET of at least 32 characters.");
+  process.exit(1);
+}
 
 mongoose
-  .connect(mongoURL)
+  .connect(mongoURL, { serverSelectionTimeoutMS: 10000 })
   .then(() => {
-    console.log("Connected to database");
+    app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
   })
-  .catch((error) => {
-    console.log(error);
+  .catch(() => {
+    console.error("Could not connect to MongoDB. Check the deployment configuration.");
+    process.exit(1);
   });

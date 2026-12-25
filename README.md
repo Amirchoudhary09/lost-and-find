@@ -17,3 +17,9 @@ The Lost and Found Bulletin Board project is a community-driven initiative that 
 
 
 
+
+## Deployment
+- Railway: set the API service root to `/Backend`, set health check to `/health`, and run `npm start`. Use a fresh `MONGO_URL` and set a randomly generated `JWT_SECRET` (32 characters minimum) in Railway. Revoke any previously published database credentials in Atlas.
+- Set `GOOGLE_CLIENT_ID` to the web client ID if Google login is enabled. Register the frontend origin in Google Cloud.
+- Vercel: set the frontend project's `REACT_APP_API_URL` to the HTTPS API URL and rebuild. Alternatively, configure a reverse proxy for `/api`. Local development defaults to `http://localhost:8000`.
+- After configuring the API, check `/health`, then open `/find` signed out. An empty result is distinct from a request failure.
