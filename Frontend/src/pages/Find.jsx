@@ -1,4 +1,4 @@
-import React, { useState, CSSProperties, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Itemcard from "../components/ItemCard";
 import Navbar from "../components/Navbar";
 import axios from "axios";
@@ -21,7 +21,7 @@ function Find() {
     AOS.init({ duration: 750 });
   }, []);
 
-  const override: CSSProperties = {
+  const override = {
     display: "block",
     borderColor: "#fdf004",
     position: "absolute",
@@ -30,11 +30,13 @@ function Find() {
     transform: "translate(-50%,-50%)",
   };
 
-  const fetchItems = () => {
+  const latestRequest = useRef(0);
+  const fetchItems = (reset = false) => {
+    const request = ++latestRequest.current;
     setLoading(true);
     axios
       .get(`${api}/item`, {
-        params: {
+        params: reset ? {} : {
           search: search || undefined,
           category: category !== "all" ? category : undefined,
           location: location || undefined,
@@ -42,10 +44,12 @@ function Find() {
         },
       })
       .then((res) => {
+        if (request !== latestRequest.current) return;
         setItems(res.data.data);
         setLoading(false);
       })
       .catch((error) => {
+        if (request !== latestRequest.current) return;
         console.error("Error fetching items:", error);
         setLoading(false);
       });
@@ -63,6 +67,8 @@ function Find() {
   };
 
   const handleClearFilters = () => {
+    // Category/type changes trigger the effect. Text-only resets need a request too.
+    if (category === "all" && itemType === "all") fetchItems(true);
     setSearch("");
     setCategory("all");
     setLocation("");
