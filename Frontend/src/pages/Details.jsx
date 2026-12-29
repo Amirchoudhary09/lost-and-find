@@ -1,4 +1,4 @@
-import { useState, useEffect, CSSProperties } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import CallIcon from "@mui/icons-material/Call";
 import EmailIcon from "@mui/icons-material/Email";
@@ -23,7 +23,7 @@ function Details() {
   const { user } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
 
-  const override: CSSProperties = {
+  const override = {
     display: "block",
     borderColor: "#fdf004",
     position: "absolute",
